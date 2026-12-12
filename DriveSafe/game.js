@@ -30,12 +30,12 @@
     off.height = H;
     const octx = off.getContext("2d");
     const BTN = {
-        left: { x: 70, y: 480, r: 44 }, right: { x: 170, y: 480, r: 44 },
-        brake: { x: 800, y: 480, r: 44 }, gas: { x: 893, y: 480, r: 44 },
+        left: { x: 68, y: 482, r: 42 }, right: { x: 164, y: 482, r: 42 },
+        brake: { x: 800, y: 482, r: 42 }, gas: { x: 893, y: 482, r: 42 },
     };
-    const PAUSE = { x: 917, y: 42, r: 26 };
-    const PHONE = { x: 200, y: 40, w: 560, h: 460 };
-    let mode = "menu";
+    const PAUSE = { x: 917, y: 42, r: 24 };
+    const PHONE = { x: 200, y: 38, w: 560, h: 464 };
+    let mode = "standby";
     let g = newGame();
     const keys = new Set();
     const ptrs = new Map();
@@ -43,7 +43,7 @@
     function newGame() {
         return {
             x: 0, vx: 0, v: 0, dist: 0, time: TIME, perf: 100,
-            cars: [], tasks: [], spawnCar: 1, spawnTask: 5,
+            cars: [], tasks: [], spawnCar: 1, spawnTask: 4.5,
             shake: 0, flash: 0, phone: 0, clock: 0, crashT: 0, crashMsg: "",
             blindDist: 0, blindTime: 0, done: 0, missed: 0,
             pressT: { U: 0, D: 0, L: 0, R: 0 },
@@ -82,7 +82,7 @@
         ptrs.clear();
         btns.clear();
         mode = "play";
-        say("Tahan W untuk mulai melaju", "#2563eb");
+        say("Tahan W untuk gas • Tahan SPASI untuk cek HP", "#2563eb");
     }
     function finish(win, title, msg) {
         g.win = win;
@@ -92,7 +92,31 @@
         ptrs.clear();
         btns.clear();
     }
+    window.driveSafeStart = () => start();
+    window.driveSafePause = (forcePause) => {
+        if (forcePause === true && mode === "play") {
+            mode = "pause";
+            ptrs.clear();
+            btns.clear();
+        }
+        else if (forcePause === false && mode === "pause") {
+            mode = "play";
+        }
+        else if (forcePause === undefined) {
+            if (mode === "play") {
+                mode = "pause";
+                ptrs.clear();
+                btns.clear();
+            }
+            else if (mode === "pause")
+                mode = "play";
+        }
+    };
     const phoneOpen = () => g.crashT <= 0 && g.phone > 0.85 && phoneHeld();
+    const isEduVisible = () => {
+        const el = document.getElementById("edu-overlay");
+        return el !== null && !el.classList.contains("hidden");
+    };
     function press(d) {
         g.pressT[d] = 0.15;
         const t = g.tasks[0];
@@ -123,6 +147,8 @@
         }
     }
     window.addEventListener("keydown", (e) => {
+        if (isEduVisible())
+            return;
         if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code))
             e.preventDefault();
         keys.add(e.code);
@@ -156,6 +182,8 @@
         e.preventDefault();
         canvas.setPointerCapture(e.pointerId);
         const p = pos(e);
+        if (mode === "standby")
+            return;
         if (mode === "menu" || mode === "end") {
             start();
             return;
@@ -333,14 +361,14 @@
                 g.shake = 1;
                 g.flash = 1;
                 g.crashMsg = g.phone > 0.5
-                    ? "Kamu menabrak saat pandanganmu ada di HP."
-                    : "Kamu menabrak kendaraan lain.";
+                    ? "Kamu menabrak saat pandanganmu ada di HP. Sekali tabrakan sudah cukup."
+                    : "Kamu menabrak kendaraan lain. Sekali tabrakan sudah cukup.";
                 say("Tabrakan!", "#dc2626");
                 return;
             }
         }
         if (g.perf <= 0)
-            finish(false, "Kinerja habis", "Terlalu banyak pesan terlewat. Tidak apa asal tidak mengorbankan keselamatan.");
+            finish(false, "Kinerja habis", "Terlalu banyak pesan terlewat. Atur prioritas, tetapi jangan korbankan keselamatan.");
         else if (g.time <= 0)
             finish(false, "Waktu habis", "Kamu tidak sampai tujuan tepat waktu.");
         else if (g.dist >= GOAL)
@@ -350,11 +378,11 @@
         const s = F / car.z;
         const sx = W / 2 + (car.x - g.x) * ROAD * s, by = HORIZON + CAM_H * s;
         const w = 1.8 * s, h = 1.35 * s;
-        c.fillStyle = "rgba(0,0,0,0.3)";
+        c.fillStyle = "rgba(0,0,0,0.32)";
         c.beginPath();
-        c.ellipse(sx, by, w * 0.6, h * 0.1, 0, 0, Math.PI * 2);
+        c.ellipse(sx, by, w * 0.62, h * 0.11, 0, 0, Math.PI * 2);
         c.fill();
-        c.fillStyle = "#1c1c26";
+        c.fillStyle = "#181822";
         c.fillRect(sx - w * 0.48, by - h * 0.18, w * 0.2, h * 0.18);
         c.fillRect(sx + w * 0.28, by - h * 0.18, w * 0.2, h * 0.18);
         c.fillStyle = car.color;
@@ -365,18 +393,18 @@
         c.fill();
         c.fillStyle = car.color;
         rr(c, sx - w * 0.38, by - h, w * 0.76, h * 0.42, w * 0.08);
-        c.globalAlpha = 0.9;
+        c.globalAlpha = 0.92;
         c.fill();
         c.globalAlpha = 1;
-        c.fillStyle = "#a9d4f5";
+        c.fillStyle = "#bae6fd";
         rr(c, sx - w * 0.31, by - h * 0.94, w * 0.62, h * 0.28, w * 0.05);
         c.fill();
         const blink = car.sig !== 0 && Math.floor(g.clock * 6) % 2 === 0;
-        c.fillStyle = blink && car.sig < 0 ? "#ffb020" : "#ff3b3b";
+        c.fillStyle = blink && car.sig < 0 ? "#fbbf24" : "#ef4444";
         c.fillRect(sx - w * 0.46, by - h * 0.55, w * 0.18, h * 0.12);
-        c.fillStyle = blink && car.sig > 0 ? "#ffb020" : "#ff3b3b";
+        c.fillStyle = blink && car.sig > 0 ? "#fbbf24" : "#ef4444";
         c.fillRect(sx + w * 0.28, by - h * 0.55, w * 0.18, h * 0.12);
-        c.fillStyle = "#f5f5f5";
+        c.fillStyle = "#f8fafc";
         c.fillRect(sx - w * 0.14, by - h * 0.36, w * 0.28, h * 0.1);
     }
     function drawScene(c) {
@@ -384,27 +412,28 @@
         if (g.shake > 0)
             c.translate((Math.random() - 0.5) * 14 * g.shake, (Math.random() - 0.5) * 14 * g.shake);
         const sky = c.createLinearGradient(0, 0, 0, HORIZON);
-        sky.addColorStop(0, "#7fb6f2");
-        sky.addColorStop(1, "#d3e8fb");
+        sky.addColorStop(0, "#3b82f6");
+        sky.addColorStop(0.55, "#93c5fd");
+        sky.addColorStop(1, "#e0f2fe");
         c.fillStyle = sky;
         c.fillRect(-20, -20, W + 40, HORIZON + 20);
-        c.fillStyle = "#9db7d6";
+        c.fillStyle = "#7ea4cf";
         c.beginPath();
         c.moveTo(-20, HORIZON);
         for (let x = -20; x <= W + 20; x += 20)
-            c.lineTo(x, HORIZON - 30 - Math.sin(x * 0.011) * 18 - Math.sin(x * 0.031) * 8);
+            c.lineTo(x, HORIZON - 34 - Math.sin(x * 0.011) * 18 - Math.sin(x * 0.031) * 8);
         c.lineTo(W + 20, HORIZON);
         c.fill();
         for (let y = HORIZON + 2; y < H + 4; y += 3) {
             const s = (y - HORIZON) / CAM_H, z = F / s, wz = z + g.dist;
             const band = Math.floor(wz / 10) % 2 === 0;
-            c.fillStyle = band ? "#5c9e4a" : "#549443";
+            c.fillStyle = band ? "#4d9440" : "#458839";
             c.fillRect(-20, y, W + 40, 3);
             const cx = W / 2 - g.x * ROAD * s, hw = ROAD * s;
-            c.fillStyle = band ? "#4b4f5c" : "#474b58";
+            c.fillStyle = band ? "#3f4454" : "#393e4d";
             c.fillRect(cx - hw, y, hw * 2, 3);
             const ew = 0.18 * s;
-            c.fillStyle = "#f4f4f4";
+            c.fillStyle = "#f8fafc";
             c.fillRect(cx - hw, y, ew, 3);
             c.fillRect(cx + hw - ew, y, ew, 3);
             if (Math.floor(wz / 5) % 2 === 0) {
@@ -413,7 +442,7 @@
                     c.fillRect(cx + lx * hw - dw / 2, y, dw, 3);
             }
         }
-        const palette = ["#b9c4d6", "#c98a8a", "#8aa6c9", "#d3c28a"];
+        const palette = ["#cbd5e1", "#fca5a5", "#93c5fd", "#fde68a"];
         for (const side of [-1, 1]) {
             const first = Math.floor((g.dist + 240) / 24);
             for (let i = first;; i--) {
@@ -430,7 +459,7 @@
                     const sx = W / 2 + (xm - g.x * ROAD) * s;
                     c.fillStyle = palette[i & 3];
                     c.fillRect(sx - (bw * s) / 2, by - bh * s, bw * s, bh * s);
-                    c.fillStyle = "rgba(0,0,0,0.15)";
+                    c.fillStyle = "rgba(0,0,0,0.16)";
                     c.fillRect(sx - (bw * s) / 2, by - bh * s, bw * s, 0.8 * s);
                 }
                 else {
@@ -438,11 +467,11 @@
                     const sx = W / 2 + (xm - g.x * ROAD) * s;
                     c.fillStyle = "#6b4a2f";
                     c.fillRect(sx - 0.25 * s, by - 2.2 * s, 0.5 * s, 2.2 * s);
-                    c.fillStyle = "#3f8a3c";
+                    c.fillStyle = "#357a34";
                     c.beginPath();
                     c.arc(sx, by - 3.6 * s, (1.6 + h1 * 0.8) * s, 0, Math.PI * 2);
                     c.fill();
-                    c.fillStyle = "#4ea04a";
+                    c.fillStyle = "#489b44";
                     c.beginPath();
                     c.arc(sx - 0.4 * s, by - 4 * s, 1.1 * s, 0, Math.PI * 2);
                     c.fill();
@@ -453,12 +482,12 @@
         if (zf > 2 && zf < 240) {
             const s = F / zf, by = HORIZON + CAM_H * s;
             const lx = W / 2 + (-1.1 * ROAD - g.x * ROAD) * s, rx = W / 2 + (1.1 * ROAD - g.x * ROAD) * s;
-            c.fillStyle = "#2a2f45";
+            c.fillStyle = "#1e293b";
             c.fillRect(lx - 0.25 * s, by - 6 * s, 0.5 * s, 6 * s);
             c.fillRect(rx - 0.25 * s, by - 6 * s, 0.5 * s, 6 * s);
-            c.fillStyle = "#2a2f45";
+            c.fillStyle = "#f5c518";
             c.fillRect(lx, by - 6 * s, rx - lx, 1.8 * s);
-            c.fillStyle = "#fff";
+            c.fillStyle = "#0f172a";
             c.textAlign = "center";
             c.textBaseline = "middle";
             c.font = `bold ${Math.min(1.3 * s, 140)}px system-ui, sans-serif`;
@@ -467,11 +496,27 @@
         for (const car of [...g.cars].sort((a, b) => b.z - a.z))
             if (car.z > 1.5)
                 drawCar(c, car);
+        if (g.v > 22) {
+            const alpha = ((g.v - 22) / 8) * 0.22;
+            c.strokeStyle = `rgba(255,255,255,${alpha})`;
+            c.lineWidth = 2;
+            for (let i = 0; i < 8; i++) {
+                const yLine = 220 + i * 32;
+                c.beginPath();
+                c.moveTo(0, yLine);
+                c.lineTo(35 + (i % 3) * 15, yLine + 12);
+                c.stroke();
+                c.beginPath();
+                c.moveTo(W, yLine);
+                c.lineTo(W - 35 - (i % 3) * 15, yLine + 12);
+                c.stroke();
+            }
+        }
         drawCockpit(c);
         c.restore();
     }
     function drawCockpit(c) {
-        c.fillStyle = "#26263a";
+        c.fillStyle = "#1e2235";
         c.beginPath();
         c.moveTo(0, 470);
         c.lineTo(250, 430);
@@ -486,7 +531,7 @@
         c.lineTo(560, 540);
         c.lineTo(W, 540);
         c.fill();
-        c.strokeStyle = "#26263a";
+        c.strokeStyle = "#1e2235";
         c.lineWidth = 14;
         c.beginPath();
         c.moveTo(110, 400);
@@ -496,43 +541,70 @@
         c.moveTo(850, 400);
         c.lineTo(710, 440);
         c.stroke();
-        c.fillStyle = "#f2f4fa";
-        c.strokeStyle = "#cbd2e3";
+        c.fillStyle = "#e2e8f0";
+        c.strokeStyle = "#94a3b8";
         c.lineWidth = 3;
         c.beginPath();
-        c.ellipse(80, 345, 62, 46, -0.35, 0, Math.PI * 2);
+        c.ellipse(78, 342, 60, 44, -0.35, 0, Math.PI * 2);
         c.fill();
         c.stroke();
         c.beginPath();
-        c.ellipse(880, 345, 62, 46, 0.35, 0, Math.PI * 2);
+        c.ellipse(882, 342, 60, 44, 0.35, 0, Math.PI * 2);
         c.fill();
         c.stroke();
-        c.fillStyle = "#6e5d80";
+        c.save();
+        c.translate(285, 524);
+        c.rotate(g.vx * 0.45);
+        c.strokeStyle = "#0f172a";
+        c.lineWidth = 13;
         c.beginPath();
-        c.moveTo(330, 540);
+        c.arc(0, 0, 72, 0, Math.PI * 2);
+        c.stroke();
+        c.strokeStyle = "#334155";
+        c.lineWidth = 3;
+        c.beginPath();
+        c.arc(0, 0, 72, 0, Math.PI * 2);
+        c.stroke();
+        c.fillStyle = "#1e293b";
+        c.beginPath();
+        c.moveTo(-64, 0);
+        c.lineTo(64, 0);
+        c.lineTo(22, 26);
+        c.lineTo(-22, 26);
+        c.closePath();
+        c.fill();
+        c.fillStyle = "#f5c518";
+        c.fillRect(-4, -77, 8, 10);
+        c.restore();
+        c.fillStyle = "#3b3556";
+        c.beginPath();
+        c.moveTo(335, 540);
         c.lineTo(400, 462);
         c.lineTo(560, 462);
-        c.lineTo(630, 540);
+        c.lineTo(625, 540);
         c.fill();
-        c.fillStyle = "#3a3050";
+        c.fillStyle = "#171c2e";
         c.beginPath();
         c.arc(480, 515, 52, 0, Math.PI * 2);
         c.fill();
-        c.strokeStyle = "#cbbfe0";
+        c.strokeStyle = "#38bdf8";
+        c.lineWidth = 2;
+        c.stroke();
+        c.strokeStyle = "#94a3b8";
         c.lineWidth = 2;
         for (let i = 0; i <= 6; i++) {
             const a = Math.PI * (1.05 + 0.9 * (i / 6));
             c.beginPath();
-            c.moveTo(480 + Math.cos(a) * 42, 515 + Math.sin(a) * 42);
-            c.lineTo(480 + Math.cos(a) * 49, 515 + Math.sin(a) * 49);
+            c.moveTo(480 + Math.cos(a) * 41, 515 + Math.sin(a) * 41);
+            c.lineTo(480 + Math.cos(a) * 48, 515 + Math.sin(a) * 48);
             c.stroke();
         }
         const a = Math.PI * (1.05 + 0.9 * clamp(g.v / MAX_V, 0, 1));
-        c.strokeStyle = "#ff5a5a";
-        c.lineWidth = 3;
+        c.strokeStyle = "#ef4444";
+        c.lineWidth = 3.5;
         c.beginPath();
         c.moveTo(480, 515);
-        c.lineTo(480 + Math.cos(a) * 40, 515 + Math.sin(a) * 40);
+        c.lineTo(480 + Math.cos(a) * 39, 515 + Math.sin(a) * 39);
         c.stroke();
         c.fillStyle = "#fff";
         c.textAlign = "center";
@@ -541,14 +613,17 @@
         c.fillText(String(Math.round(g.v * 3.6)), 480, 530);
     }
     function chip(x, y, w, h) {
-        ctx.fillStyle = "rgba(38,50,76,0.88)";
+        ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
         rr(ctx, x, y, w, h, 14);
         ctx.fill();
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.24)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
     }
     function drawHUD() {
         ctx.textBaseline = "middle";
         chip(24, 18, 150, 48);
-        ctx.strokeStyle = "#fff";
+        ctx.strokeStyle = g.time < 15 ? "#f87171" : "#38bdf8";
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(52, 42, 12, 0, Math.PI * 2);
@@ -556,78 +631,110 @@
         ctx.lineTo(52, 42);
         ctx.lineTo(58, 45);
         ctx.stroke();
-        ctx.fillStyle = g.time < 15 ? "#ff6b6b" : "#fff";
+        ctx.fillStyle = g.time < 15 ? "#f87171" : "#fff";
         ctx.textAlign = "left";
-        ctx.font = "bold 28px system-ui, sans-serif";
-        ctx.fillText(fmt(g.time), 78, 43);
+        ctx.font = "bold 26px system-ui, sans-serif";
+        ctx.fillText(fmt(g.time), 76, 43);
+        chip(190, 18, 250, 48);
+        ctx.textAlign = "left";
+        ctx.font = "bold 13px system-ui, sans-serif";
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillText(`Kinerja: ${Math.max(0, Math.round(g.perf))}%`, 206, 33);
+        ctx.fillStyle = "rgba(148,163,184,0.25)";
+        rr(ctx, 206, 45, 218, 10, 5);
+        ctx.fill();
+        ctx.fillStyle = g.perf > 40 ? "#22c55e" : "#f59e0b";
+        rr(ctx, 206, 45, Math.max(6, (218 * clamp(g.perf, 0, 100)) / 100), 10, 5);
+        ctx.fill();
         const rem = Math.max(0, GOAL - g.dist);
-        chip(720, 18, 160, 48);
+        const pct = clamp(g.dist / GOAL, 0, 1);
+        chip(710, 18, 172, 48);
         ctx.fillStyle = "#f5c518";
-        ctx.fillRect(738, 30, 3, 24);
+        ctx.fillRect(726, 28, 3, 20);
         ctx.beginPath();
-        ctx.moveTo(741, 30);
-        ctx.lineTo(758, 36);
-        ctx.lineTo(741, 43);
+        ctx.moveTo(729, 28);
+        ctx.lineTo(744, 33);
+        ctx.lineTo(729, 39);
         ctx.fill();
         ctx.fillStyle = "#fff";
-        ctx.font = "bold 24px system-ui, sans-serif";
-        ctx.fillText((rem / 1000).toFixed(2) + " km", 768, 43);
-        ctx.fillStyle = "rgba(38,50,76,0.88)";
+        ctx.font = "bold 20px system-ui, sans-serif";
+        ctx.fillText((rem / 1000).toFixed(2) + " km", 754, 36);
+        ctx.fillStyle = "rgba(148,163,184,0.25)";
+        rr(ctx, 726, 52, 140, 6, 3);
+        ctx.fill();
+        ctx.fillStyle = "#f5c518";
+        rr(ctx, 726, 52, Math.max(4, 140 * pct), 6, 3);
+        ctx.fill();
+        ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
         ctx.beginPath();
         ctx.arc(PAUSE.x, PAUSE.y, PAUSE.r, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.24)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
         ctx.fillStyle = "#fff";
-        ctx.fillRect(PAUSE.x - 8, PAUSE.y - 10, 6, 20);
-        ctx.fillRect(PAUSE.x + 2, PAUSE.y - 10, 6, 20);
-        ctx.textAlign = "left";
-        ctx.font = "13px system-ui, sans-serif";
-        ctx.fillStyle = "#26324c";
-        ctx.fillText("Kinerja", 200, 28);
-        ctx.fillStyle = "rgba(38,50,76,0.5)";
-        rr(ctx, 200, 36, 220, 12, 6);
-        ctx.fill();
-        ctx.fillStyle = g.perf > 40 ? "#22c55e" : "#f59e0b";
-        rr(ctx, 200, 36, Math.max(8, 220 * g.perf / 100), 12, 6);
-        ctx.fill();
+        ctx.fillRect(PAUSE.x - 7, PAUSE.y - 9, 5, 18);
+        ctx.fillRect(PAUSE.x + 2, PAUSE.y - 9, 5, 18);
+        const dangerAhead = g.cars.some((c) => c.z > 0 && c.z < 22 && Math.abs(c.x - g.x) < 0.48);
+        if (dangerAhead && g.phone > 0.25 && Math.floor(g.clock * 10) % 2 === 0) {
+            ctx.fillStyle = "rgba(220, 38, 38, 0.92)";
+            rr(ctx, W / 2 - 140, 76, 280, 34, 17);
+            ctx.fill();
+            ctx.fillStyle = "#fff";
+            ctx.textAlign = "center";
+            ctx.font = "bold 15px system-ui, sans-serif";
+            ctx.fillText("! AWAS MOBIL DI DEPAN !", W / 2, 94);
+        }
         const ar = !phoneHeld() && g.phone < 0.2;
         const kd = (k) => (k === "left" ? keys.has("KeyA") || (ar && keys.has("ArrowLeft")) : k === "right" ? keys.has("KeyD") || (ar && keys.has("ArrowRight")) : k === "gas" ? keys.has("KeyW") || (ar && keys.has("ArrowUp")) : keys.has("KeyS") || (ar && keys.has("ArrowDown"))) || held(k);
         for (const k of Object.keys(BTN)) {
             const b = BTN[k], on = kd(k);
-            ctx.fillStyle = on ? "rgba(255,255,255,0.45)" : "rgba(40,48,66,0.55)";
+            ctx.fillStyle = on ? "rgba(56,189,248,0.45)" : "rgba(15,23,42,0.65)";
             ctx.beginPath();
             ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
             ctx.fill();
-            ctx.strokeStyle = k === "gas" ? "#22c55e" : "rgba(255,255,255,0.6)";
-            ctx.lineWidth = 4;
+            ctx.strokeStyle = k === "gas" ? "#22c55e" : k === "brake" ? "#ef4444" : "rgba(255,255,255,0.55)";
+            ctx.lineWidth = 3;
             ctx.stroke();
             ctx.fillStyle = "#fff";
             ctx.textAlign = "center";
-            ctx.font = k === "left" || k === "right" ? "bold 38px system-ui, sans-serif" : "bold 20px system-ui, sans-serif";
-            ctx.fillText(k === "left" ? "\u2190" : k === "right" ? "\u2192" : k === "gas" ? "GAS" : "BRAKE", b.x, b.y + 2);
+            ctx.font = k === "left" || k === "right" ? "bold 34px system-ui, sans-serif" : "bold 17px system-ui, sans-serif";
+            ctx.fillText(k === "left" ? "\u2190" : k === "right" ? "\u2192" : k === "gas" ? "GAS" : "REM", b.x, b.y + 1);
         }
         if (g.tasks.length > 0 && g.phone < 1) {
-            const t = g.tasks[0], a = 1 - ease(g.phone), bump = Math.sin(g.clock * 6) * 2;
+            const t = g.tasks[0], a = 1 - ease(g.phone), bump = Math.sin(g.clock * 7) * 2.5;
             ctx.globalAlpha = a;
-            ctx.fillStyle = "#f1f5fb";
-            rr(ctx, 640 + bump, 84, 296, 92, 16);
+            ctx.fillStyle = "#0f172a";
+            rr(ctx, 636 + bump, 82, 300, 98, 16);
             ctx.fill();
+            ctx.strokeStyle = "#3b82f6";
+            ctx.lineWidth = 2;
+            ctx.stroke();
             ctx.fillStyle = "#2563eb";
-            rr(ctx, 640 + bump, 84, 296, 40, 16);
+            rr(ctx, 636 + bump, 82, 300, 36, 16);
             ctx.fill();
-            ctx.fillRect(640 + bump, 106, 296, 18);
+            ctx.fillRect(636 + bump, 102, 300, 16);
             ctx.fillStyle = "#fff";
             ctx.textAlign = "left";
-            ctx.font = "bold 18px system-ui, sans-serif";
-            ctx.fillText(t.sender, 656 + bump, 104);
+            ctx.font = "bold 16px system-ui, sans-serif";
+            ctx.fillText(`💬 ${t.sender}`, 650 + bump, 100);
             ctx.textAlign = "right";
-            ctx.fillText(g.tasks.length + " baru", 920 + bump, 104);
+            ctx.font = "bold 13px system-ui, sans-serif";
+            ctx.fillText(`${g.tasks.length} pesan`, 922 + bump, 100);
             ctx.textAlign = "left";
-            ctx.fillStyle = "#1e293b";
-            ctx.font = "15px system-ui, sans-serif";
-            ctx.fillText(t.text.length > 34 ? t.text.slice(0, 33) + "\u2026" : t.text, 656 + bump, 140);
-            ctx.fillStyle = "#2563eb";
-            ctx.font = "bold 14px system-ui, sans-serif";
-            ctx.fillText("Tahan SPASI untuk membuka HP", 656 + bump, 162);
+            ctx.fillStyle = "#f1f5fb";
+            ctx.font = "14px system-ui, sans-serif";
+            ctx.fillText(t.text.length > 35 ? t.text.slice(0, 34) + "\u2026" : t.text, 650 + bump, 134);
+            ctx.fillStyle = "#f5c518";
+            ctx.font = "bold 13px system-ui, sans-serif";
+            ctx.fillText("Tahan SPASI untuk membalas", 650 + bump, 156);
+            const ratio = clamp(t.left / t.ttl, 0, 1);
+            ctx.fillStyle = "rgba(148,163,184,0.25)";
+            rr(ctx, 650 + bump, 168, 272, 4, 2);
+            ctx.fill();
+            ctx.fillStyle = ratio < 0.3 ? "#ef4444" : "#38bdf8";
+            rr(ctx, 650 + bump, 168, 272 * ratio, 4, 2);
+            ctx.fill();
             ctx.globalAlpha = 1;
         }
     }
@@ -639,28 +746,28 @@
         ctx.scale(sc, sc);
         ctx.translate(-W / 2, -H / 2);
         const P = PHONE, sx = P.x + 12, sy = P.y + 12, sw = P.w - 24;
-        ctx.fillStyle = "#111a2e";
+        ctx.fillStyle = "#0b1120";
         rr(ctx, P.x, P.y, P.w, P.h, 36);
         ctx.fill();
-        ctx.strokeStyle = "#3a4668";
+        ctx.strokeStyle = "#475569";
         ctx.lineWidth = 4;
         ctx.stroke();
         ctx.fillStyle = "#f1f5fb";
         rr(ctx, sx, sy, sw, P.h - 24, 26);
         ctx.fill();
-        ctx.fillStyle = "#1d5fd8";
+        ctx.fillStyle = "#1d4ed8";
         rr(ctx, sx, sy, sw, 76, 26);
         ctx.fill();
         ctx.fillRect(sx, sy + 40, sw, 36);
-        ctx.fillStyle = "#3b82f6";
+        ctx.fillStyle = "#2563eb";
         ctx.fillRect(sx, sy + 36, sw, 64);
-        ctx.fillStyle = "#111a2e";
+        ctx.fillStyle = "#0b1120";
         rr(ctx, W / 2 - 50, sy, 100, 18, 9);
         ctx.fill();
         ctx.fillStyle = "#fff";
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
-        ctx.font = "16px system-ui, sans-serif";
+        ctx.font = "15px system-ui, sans-serif";
         ctx.fillText("9:41", sx + 24, sy + 14);
         ctx.fillRect(sx + sw - 74, sy + 8, 28, 12);
         ctx.globalAlpha = e * 0.5;
@@ -668,9 +775,9 @@
         ctx.fillRect(sx + sw - 34, sy + 4, 4, 16);
         ctx.globalAlpha = e;
         ctx.fillStyle = "#fff";
-        rr(ctx, sx + 24, sy + 52, 46, 32, 4);
+        rr(ctx, sx + 24, sy + 52, 46, 32, 6);
         ctx.fill();
-        ctx.strokeStyle = "#3b82f6";
+        ctx.strokeStyle = "#2563eb";
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.moveTo(sx + 26, sy + 56);
@@ -678,19 +785,19 @@
         ctx.lineTo(sx + 68, sy + 56);
         ctx.stroke();
         ctx.fillStyle = "#fff";
-        ctx.font = "bold 28px system-ui, sans-serif";
-        ctx.fillText("Kotak Masuk", sx + 86, sy + 62);
-        ctx.font = "16px system-ui, sans-serif";
-        ctx.fillText(g.tasks.length + " tugas menunggu", sx + 86, sy + 88);
+        ctx.font = "bold 26px system-ui, sans-serif";
+        ctx.fillText("Kotak Masuk Kerja", sx + 86, sy + 62);
+        ctx.font = "15px system-ui, sans-serif";
+        ctx.fillText(`${g.tasks.length} pesan aktif • Buta jalan: ${Math.round(g.blindDist)} m`, sx + 86, sy + 88);
         if (g.tasks.length === 0) {
-            ctx.fillStyle = "#64748b";
+            ctx.fillStyle = "#475569";
             ctx.textAlign = "center";
-            ctx.font = "20px system-ui, sans-serif";
-            ctx.fillText("Tidak ada pesan. Lihat jalan!", W / 2, 300);
+            ctx.font = "bold 20px system-ui, sans-serif";
+            ctx.fillText("Semua pesan beres! Lepas SPASI & fokus ke jalan!", W / 2, 300);
         }
         const t0 = g.tasks[0];
         if (t0) {
-            const r = { x: P.x + 24, y: 164, w: P.w - 48, h: 124 };
+            const r = { x: P.x + 24, y: 164, w: P.w - 48, h: 126 };
             const shakeX = t0.wrong > 0 ? Math.sin(t0.wrong * 70) * 6 * (t0.wrong / 0.4) : 0;
             ctx.save();
             ctx.translate(shakeX, 0);
@@ -700,11 +807,11 @@
             ctx.strokeStyle = t0.wrong > 0 ? "#dc2626" : "#2563eb";
             ctx.lineWidth = 3;
             ctx.stroke();
-            ctx.fillStyle = "#bcd3f7";
+            ctx.fillStyle = "#dbeafe";
             ctx.beginPath();
             ctx.arc(r.x + 38, r.y + 34, 22, 0, Math.PI * 2);
             ctx.fill();
-            ctx.fillStyle = "#2563eb";
+            ctx.fillStyle = "#1d4ed8";
             ctx.font = "bold 22px system-ui, sans-serif";
             ctx.textAlign = "center";
             ctx.fillText(t0.sender[0], r.x + 38, r.y + 35);
@@ -713,7 +820,7 @@
             ctx.font = "bold 19px system-ui, sans-serif";
             ctx.fillText(t0.sender, r.x + 74, r.y + 22);
             ctx.fillStyle = "#334155";
-            ctx.font = "16px system-ui, sans-serif";
+            ctx.font = "15px system-ui, sans-serif";
             ctx.fillText(t0.text, r.x + 74, r.y + 46);
             ctx.textAlign = "right";
             ctx.fillStyle = t0.left < 5 ? "#dc2626" : "#64748b";
@@ -722,7 +829,7 @@
             const bs = 42, gap = 8, rowW = t0.seq.length * bs + (t0.seq.length - 1) * gap, rx = r.x + (r.w - rowW) / 2, ry = r.y + 68;
             t0.seq.forEach((d, i) => {
                 const x = rx + i * (bs + gap), done = i < t0.idx, next = i === t0.idx;
-                ctx.fillStyle = t0.wrong > 0 ? "#fecaca" : done ? "#16a34a" : "#e8eef9";
+                ctx.fillStyle = t0.wrong > 0 ? "#fecaca" : done ? "#16a34a" : "#e2e8f0";
                 rr(ctx, x, ry, bs, bs, 9);
                 ctx.fill();
                 if (next && t0.wrong <= 0) {
@@ -738,18 +845,18 @@
             ctx.restore();
         }
         g.tasks.slice(1).forEach((t, k) => {
-            const x = P.x + 24, y = 300 + k * 44, w = P.w - 48;
+            const x = P.x + 24, y = 302 + k * 44, w = P.w - 48;
             ctx.fillStyle = "#fff";
             rr(ctx, x, y, w, 38, 10);
             ctx.fill();
-            ctx.strokeStyle = "#d5dded";
+            ctx.strokeStyle = "#cbd5e1";
             ctx.lineWidth = 2;
             ctx.stroke();
-            ctx.fillStyle = "#bcd3f7";
+            ctx.fillStyle = "#dbeafe";
             ctx.beginPath();
             ctx.arc(x + 24, y + 19, 13, 0, Math.PI * 2);
             ctx.fill();
-            ctx.fillStyle = "#2563eb";
+            ctx.fillStyle = "#1d4ed8";
             ctx.font = "bold 14px system-ui, sans-serif";
             ctx.textAlign = "center";
             ctx.fillText(t.sender[0], x + 24, y + 20);
@@ -768,7 +875,7 @@
         if (t0) {
             PAD_ORDER.forEach((d, i) => {
                 const r = padRect(i), on = g.pressT[d] > 0;
-                ctx.fillStyle = on ? "#2563eb" : "#dbe4f3";
+                ctx.fillStyle = on ? "#2563eb" : "#dbeafe";
                 rr(ctx, r.x, r.y, r.w, r.h, 12);
                 ctx.fill();
                 ctx.fillStyle = on ? "#fff" : "#1e3a8a";
@@ -777,37 +884,37 @@
                 ctx.fillText(ARROW[d], r.x + r.w / 2, r.y + r.h / 2 + 1);
             });
         }
-        ctx.fillStyle = "#64748b";
+        ctx.fillStyle = "#475569";
         ctx.textAlign = "center";
-        ctx.font = "14px system-ui, sans-serif";
-        ctx.fillText("Salah tekan = ulang dari awal  \u2022  Lepas SPASI untuk kembali melihat jalan", W / 2, P.y + P.h - 26);
+        ctx.font = "13px system-ui, sans-serif";
+        ctx.fillText("Salah tekan = ulang urutan  \u2022  Lepas SPASI untuk kembali melihat jalan", W / 2, P.y + P.h - 24);
         ctx.restore();
     }
     function drawToast() {
-        if (g.toastT <= 0 || mode === "menu")
+        if (g.toastT <= 0 || mode === "menu" || mode === "standby")
             return;
         ctx.globalAlpha = Math.min(1, g.toastT * 2);
-        ctx.font = "bold 20px system-ui, sans-serif";
-        const w = ctx.measureText(g.toast).width + 40;
+        ctx.font = "bold 18px system-ui, sans-serif";
+        const w = ctx.measureText(g.toast).width + 38;
         ctx.fillStyle = g.toastColor;
-        rr(ctx, W / 2 - w / 2, 96, w, 40, 20);
+        rr(ctx, W / 2 - w / 2, 118, w, 38, 19);
         ctx.fill();
         ctx.fillStyle = "#fff";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(g.toast, W / 2, 117);
+        ctx.fillText(g.toast, W / 2, 138);
         ctx.globalAlpha = 1;
     }
-    function overlay(a) { ctx.fillStyle = `rgba(10,16,34,${a})`; ctx.fillRect(0, 0, W, H); }
+    function overlay(a) { ctx.fillStyle = `rgba(7,11,20,${a})`; ctx.fillRect(0, 0, W, H); }
     function button(label, y) {
         ctx.fillStyle = "#f5c518";
-        rr(ctx, W / 2 - 110, y, 220, 56, 28);
+        rr(ctx, W / 2 - 115, y, 230, 54, 27);
         ctx.fill();
-        ctx.fillStyle = "#1b2238";
-        ctx.font = "bold 26px system-ui, sans-serif";
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 24px system-ui, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(label, W / 2, y + 29);
+        ctx.fillText(label, W / 2, y + 28);
     }
     function render() {
         if (g.phone > 0) {
@@ -821,60 +928,58 @@
         else
             drawScene(ctx);
         if (g.flash > 0) {
-            ctx.fillStyle = `rgba(220,38,38,${0.4 * g.flash})`;
+            ctx.fillStyle = `rgba(220,38,38,${0.42 * g.flash})`;
             ctx.fillRect(0, 0, W, H);
         }
-        if (mode !== "menu")
+        if (mode !== "menu" && mode !== "standby")
             drawHUD();
         if (g.phone > 0)
             drawPhone();
         drawToast();
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        if (mode === "menu") {
-            overlay(0.6);
+        if (mode === "pause") {
+            overlay(0.65);
             ctx.fillStyle = "#fff";
-            ctx.font = "italic 900 92px system-ui, sans-serif";
-            ctx.fillText("DRIVE", W / 2, 150);
-            ctx.fillStyle = "#f5c518";
-            ctx.fillText("SAFE", W / 2, 235);
-            ctx.fillStyle = "#dbe4f3";
-            ctx.font = "22px system-ui, sans-serif";
-            ctx.fillText("Fokus ke jalan, atau ke HP?", W / 2, 292);
-            button("Mulai", 330);
-            ctx.fillStyle = "#b8c4de";
-            ctx.font = "16px system-ui, sans-serif";
-            ctx.fillText("W gas   S rem   A kiri   D kanan   |   P: jeda", W / 2, 424);
-            ctx.fillText("Tahan SPASI (atau sentuh layar): buka HP, lalu tekan kombo panah (\u2191 \u2193 \u2190 \u2192) sesuai urutan", W / 2, 452);
-            ctx.fillStyle = "#f5c518";
-        }
-        else if (mode === "pause") {
-            overlay(0.55);
-            ctx.fillStyle = "#fff";
-            ctx.font = "bold 56px system-ui, sans-serif";
-            ctx.fillText("Jeda", W / 2, 240);
+            ctx.font = "bold 52px system-ui, sans-serif";
+            ctx.fillText("Simulasi Dijeda", W / 2, 230);
+            ctx.fillStyle = "#cbd5e1";
             ctx.font = "20px system-ui, sans-serif";
-            ctx.fillText("Klik atau tekan P untuk lanjut", W / 2, 290);
+            ctx.fillText("Klik layar atau tekan P untuk melanjutkan", W / 2, 285);
         }
         else if (mode === "end") {
-            overlay(0.72);
+            overlay(0.78);
+            ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
+            rr(ctx, W / 2 - 340, 48, 680, 444, 24);
+            ctx.fill();
+            ctx.strokeStyle = g.win ? "rgba(74, 222, 128, 0.45)" : "rgba(248, 113, 113, 0.45)";
+            ctx.lineWidth = 2;
+            ctx.stroke();
             ctx.fillStyle = g.win ? "#4ade80" : "#f87171";
-            ctx.font = "bold 58px system-ui, sans-serif";
-            ctx.fillText(g.title, W / 2, 100);
-            ctx.fillStyle = "#e5ecfa";
-            ctx.font = "20px system-ui, sans-serif";
-            ctx.fillText(g.msg, W / 2, 150);
+            ctx.font = "italic 900 50px system-ui, sans-serif";
+            ctx.fillText(g.title, W / 2, 104);
+            ctx.fillStyle = "#e2e8f0";
+            ctx.font = "18px system-ui, sans-serif";
+            ctx.fillText(g.msg, W / 2, 152);
+            ctx.fillStyle = "rgba(30, 41, 59, 0.7)";
+            rr(ctx, W / 2 - 290, 184, 580, 124, 16);
+            ctx.fill();
             const rows = [
-                `Tugas selesai: ${g.done}      Pesan terlewat: ${g.missed}`,
-                `Jarak ditempuh tanpa melihat jalan: ${Math.round(g.blindDist)} m (${g.blindTime.toFixed(1)} detik)`,
+                `Tugas selesai: ${g.done}   •   Pesan terlewat: ${g.missed}`,
+                `Berkendara tanpa melihat jalan: ${Math.round(g.blindDist)} m (${g.blindTime.toFixed(1)} detik)`,
                 `Jarak tempuh: ${Math.min(GOAL, Math.round(g.dist))} m dari ${GOAL} m`,
             ];
-            ctx.font = "19px system-ui, sans-serif";
-            rows.forEach((r, i) => ctx.fillText(r, W / 2, 218 + i * 36));
-            ctx.fillStyle = "#f5c518";
-            ctx.font = "italic 20px system-ui, sans-serif";
-            ctx.fillText(g.win ? "Setiap detik menatap HP adalah detik tanpa kendali." : "Tidak ada pesan yang lebih penting daripada keselamatanmu.", W / 2, 350);
-            button("Main Lagi", 396);
+            rows.forEach((r, i) => {
+                ctx.fillStyle = i === 1 ? "#fbbf24" : "#f8fafc";
+                ctx.font = i === 1 ? "bold 19px system-ui, sans-serif" : "18px system-ui, sans-serif";
+                ctx.fillText(r, W / 2, 212 + i * 34);
+            });
+            ctx.fillStyle = "#94a3b8";
+            ctx.font = "italic 17px system-ui, sans-serif";
+            ctx.fillText(g.win
+                ? "Setiap detik menatap layar HP adalah detik tanpa kendali penuh."
+                : "Tidak ada pesan kerja yang lebih berharga daripada keselamatan di jalan.", W / 2, 348);
+            button("Coba Lagi", 394);
         }
     }
     let last = performance.now();
@@ -883,7 +988,7 @@
         last = now;
         if (mode === "play")
             update(dt);
-        else if (mode === "menu")
+        else if (mode === "menu" || mode === "standby")
             g.clock += dt;
         render();
         requestAnimationFrame(frame);
