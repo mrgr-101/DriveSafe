@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5 Detik — Eksperimen Kognitif & Bahaya Distraksi Berkendara</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Reading Progress Bar -->
+<div class="read-progress" aria-hidden="true"><i id="rprog"></i></div>
+
+<!-- Floating Glass Navbar -->
+<nav class="navbar" aria-label="Navigasi Utama">
+  <div class="nav-inner">
+    <a href="#seq" class="brand">
+      <span class="dot"></span>
+      <span>5 DETIK</span>
+    </a>
+    <div class="nav-links">
+      <a href="#simulasi-jarak">Simulator</a>
+      <a href="#distraksi">3 Distraksi</a>
+      <a href="#tes-refleks">Tes Refleks</a>
+      <a href="#hukum">Hukum &amp; Checklist</a>
+    </div>
+    <button id="themeBtn" class="theme-btn" type="button" aria-label="Ganti Tema Tampilan" title="Ganti Terang / Gelap">
+      <span id="themeIcon">☀️</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ===== PANGGUNG 5 DETIK (CINEMATIC SCROLLYTELLING) ===== -->
+<div id="seq"><div class="pin" id="pin">
+  <svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#03050a"/>
+        <stop offset="0.55" stop-color="#0b1120"/>
+        <stop offset="1" stop-color="#1e293b"/>
+      </linearGradient>
+      <radialGradient id="gl">
+        <stop offset="0" stop-color="#ff3b30" stop-opacity="1"/>
+        <stop offset="0.45" stop-color="#ff3b30" stop-opacity=".45"/>
+        <stop offset="1" stop-color="#ff3b30" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="beam" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stop-color="#fef08a" stop-opacity=".22"/>
+        <stop offset="1" stop-color="#fef08a" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="roadGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0b0f19"/>
+        <stop offset="1" stop-color="#161e2e"/>
+      </linearGradient>
+    </defs>
+
+    <!-- Sky & Horizon -->
+    <rect width="160" height="34" fill="url(#sky)"/>
+    <rect y="34" width="160" height="56" fill="#05080f"/>
+    <ellipse cx="80" cy="34" rx="64" ry="7" fill="#38bdf8" opacity=".16"/>
+
+    <!-- Streetlights / Side Pillars for Speed Parallax -->
+    <g id="poles" stroke="#334155" stroke-width=".45" fill="none"></g>
+
+    <!-- Asphalt Highway -->
+    <polygon points="76,34 84,34 215,90 -55,90" fill="url(#roadGrad)"/>
+    <!-- Headlight Cone -->
+    <polygon points="62,90 98,90 83,46 77,46" fill="url(#beam)"/>
+    <!-- Road Edges -->
+    <line x1="76" y1="34" x2="-55" y2="90" stroke="#94a3b8" stroke-width=".65" opacity=".75"/>
+    <line x1="84" y1="34" x2="215" y2="90" stroke="#94a3b8" stroke-width=".65" opacity=".75"/>
+    <g id="dash" fill="#facc15"></g>
+
+    <!-- Target Vehicle Ahead -->
+    <g id="car">
+      <ellipse cy="0" rx="22" ry="3.2" fill="#000" opacity=".8"/>
+      <!-- Chassis -->
+      <rect x="-18" y="-19" width="36" height="17" rx="3.5" fill="#1e293b" stroke="#475569" stroke-width=".4"/>
+      <!-- Cabin -->
+      <rect x="-13" y="-27" width="26" height="10" rx="3" fill="#0f172a" stroke="#475569" stroke-width=".4"/>
+      <!-- Rear Windshield -->
+      <rect x="-11" y="-25" width="22" height="6" rx="1.5" fill="#38bdf8" opacity=".18"/>
+      <!-- License Plate -->
+      <rect x="-4.5" y="-10" width="9" height="2.8" rx=".6" fill="#e2e8f0" opacity=".85"/>
+      <!-- Brake Light Bloom -->
+      <circle id="g1" cx="-13.5" cy="-12" r="15" fill="url(#gl)" opacity="0"/>
+      <circle id="g2" cx="13.5" cy="-12" r="15" fill="url(#gl)" opacity="0"/>
+      <!-- Taillights -->
+      <rect id="b1" x="-17.2" y="-14" width="8.5" height="3.8" rx="1" fill="#7f1d1d"/>
+      <rect id="b2" x="8.7" y="-14" width="8.5" height="3.8" rx="1" fill="#7f1d1d"/>
+      <!-- Third Brake Light -->
+      <rect id="b3" x="-4" y="-26.2" width="8" height="1.2" rx=".5" fill="#7f1d1d"/>
+    </g>
+  </svg>
+
+  <!-- Visual Distortion Overlays -->
+  <div class="ov vig" id="vig"></div>
+  <div class="ov glow" id="glow"></div>
+  <div class="ov danger-pulse" id="dpulse"></div>
+
+  <!-- Telemetry HUD -->
+  <div class="hud" id="hud">
+    <div class="hud-pill">
+      <span class="hud-k">DURASI BUTA</span>
+      <b id="t">0,0</b> <small>DETIK</small>
+    </div>
+    <div class="hud-timeline" aria-hidden="true">
+      <i id="hudProg"></i>
+    </div>
+    <div class="hud-pill">
+      <span class="hud-k">90 KM/JAM</span>
+      <b id="d">0</b> <small>METER</small>
+    </div>
+  </div>
+
+  <!-- Dynamic Narrative Caption -->
+  <div id="cap" aria-live="polite"></div>
+
+  <!-- Hero Title -->
+  <div id="title">
+    <span class="badge">SIMULASI KOGNITIF &amp; VISUAL</span>
+    <h1>5 detik.</h1>
+    <p>Waktu rata-rata yang kamu habiskan menunduk untuk membaca dan membalas satu pesan di tengah lalu lintas.</p>
+    <div class="scroll-cue">
+      <span>GULIR PERLAHAN UNTUK MULAI MENYETIR</span>
+      <div class="mouse"><i></i></div>
+    </div>
+  </div>
+
+  <!-- Realistic Smartphone Overlay -->
+  <div class="phone" id="phone">
+    <div class="dynamic-island">
+      <span class="cam"></span>
+      <span class="rec-dot"></span>
+    </div>
+    <div class="status-bar">
+      <span>09:41</span>
+      <span>5G · 84%</span>
+    </div>
+    <div class="n">
+      <div class="n-head">
+        <span class="app-icon">💬</span>
+        <b>Mama</b>
+        <span class="time">sekarang</span>
+      </div>
+      <span>Udah sampai mana, Nak? Hati-hati di jalan ya, jangan ngebut.</span>
+    </div>
+    <div class="n sent" id="sentMsg">
+      <span>Iya Ma, ini bentar lagi samp—</span>
+    </div>
+    <div class="reply-box">
+      <span id="typedTxt">Iya Ma, ini bentar lagi samp</span><span class="cursor">|</span>
+    </div>
+    <div class="kb">
+      <i></i><i></i><i></i>
+    </div>
+  </div>
+
+  <!-- Impact Flash & End Screen -->
+  <div class="ov hit" id="hit"></div>
+  <div class="ov end" id="end">
+    <span class="end-tag">TITIK BENTURAN · JARAK BUTA</span>
+    <b>125 m</b>
+    <span>melaju tanpa kesadaran visual sama sekali.</span>
+    <small>Ini hanyalah simulasi layar. Di aspal sungguhan, hukum fisika tidak mengenal tombol <em>undo</em>.</small>
+    <a href="#realita" class="end-btn">Lihat Fakta &amp; Analisis ↓</a>
+  </div>
+</div></div>
+
+<!-- ===== TRANSISI NARATIF ===== -->
+<div class="after" id="realita"><div class="wrap">
+  <span class="eyebrow">01 · REALITA DI JALAN RAYA</span>
+  <h2>Itu baru satu pesan.</h2>
+  <p>Hampir setiap pengemudi merasa “cuma melirik sebentar”. Data keselamatan jalan raya global membuktikan mengapa 5 detik kelengahan berujung fatal.</p>
+</div></div>
+
+<!-- ===== STATISTIK UTAMA ===== -->
+<section class="c"><div class="wrap">
+  <div class="stat-grid">
+    <div class="bigstat card reveal">
+      <div class="stat-top">
+        <span class="stat-label">KORBAN JIWA GLOBAL HARIAN</span>
+        <span class="stat-chip">DATA WHO</span>
+      </div>
+      <b data-to="3200" data-suf="+">0</b>
+      <p>orang meninggal di jalan raya dunia setiap hari akibat kecelakaan lalu lintas (sekitar 1,19 juta jiwa per tahun).</p>
+    </div>
+    <div class="bigstat card reveal">
+      <div class="stat-top">
+        <span class="stat-label">JARAK BUTA PADA 90 KM/JAM</span>
+        <span class="stat-chip warn">ESTIMASI NHTSA</span>
+      </div>
+      <b data-to="125" data-suf=" m">0</b>
+      <p>jarak yang ditempuh kendaraan selama 5 detik menunduk—lebih panjang dari satu lapangan sepak bola penuh.</p>
+    </div>
+  </div>
+  <p class="src">Referensi: World Health Organization (WHO), <em>Global Status Report on Road Safety 2023</em>; National Highway Traffic Safety Administration (NHTSA).</p>
+</div></section>
+
+<!-- ===== SIMULATOR KALKULATOR JARAK + PERBANDINGAN VISUAL ===== -->
+<section class="c alt-bg" id="simulasi-jarak"><div class="wrap">
+  <div class="sec-head reveal">
+    <span class="eyebrow">02 · SIMULATOR KINEMATIKA</span>
+    <h2>Hitung jarak butamu.</h2>
+    <p class="lead">Pilih preset kendaraan atau geser kecepatan untuk melihat seberapa jauh kamu melaju tanpa melihat jalan selama 5 detik.</p>
+  </div>
+
+  <div class="calc card reveal">
+    <div class="calc-ctrl">
+      <div class="presets" role="group" aria-label="Preset Kecepatan">
+        <button type="button" class="preset-btn" data-v="30">🏘️ Komplek (30)</button>
+        <button type="button" class="preset-btn active" data-v="60">🏙️ Dalam Kota (60)</button>
+        <button type="button" class="preset-btn" data-v="80">🛣️ Arteri (80)</button>
+        <button type="button" class="preset-btn" data-v="110"> 🛣️ Tol (110)</button>
+      </div>
+
+      <div class="spd-header">
+        <label for="spd">Kecepatan Kendaraan</label>
+        <div class="spd-badge"><strong id="spdv">60</strong> <span>km/jam</span></div>
+      </div>
+
+      <input id="spd" type="range" min="20" max="120" step="5" value="60">
+      <div class="spd-ticks">
+        <span>20 km/j</span>
+        <span>50 km/j</span>
+        <span>80 km/j</span>
+        <span>120 km/j</span>
+      </div>
+
+      <div class="formula-note">
+        <span>Rumus Fisika:</span> <code>d = (v ÷ 3,6) × 5 detik</code> → <strong id="mps">16,7 m/detik</strong>
+      </div>
+    </div>
+
+    <div class="calc-res">
+      <div class="res-top">
+        <span class="res-kicker">JARAK MELAJU TANPA MELIHAT</span>
+        <span class="risk-pill" id="riskPill">RISIKO TINGGI</span>
+      </div>
+      <div class="n"><span id="dist">83</span> <small>meter</small></div>
+      <div id="eq" class="eq-text">Setara 0,8 lapangan sepak bola atau ±18 panjang mobil</div>
+
+      <!-- Visual Scale Track -->
+      <div class="scale-box" aria-hidden="true">
+        <div class="field">
+          <i id="bar"></i>
+          <em>1 Lapangan Sepak Bola (105 m)</em>
+        </div>
+        <div class="scale-markers">
+          <span>0 m</span>
+          <span>52,5 m</span>
+          <span>105 m</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<!-- ===== TIGA JENIS DISTRAKSI ===== -->
+<section class="c" id="distraksi"><div class="wrap">
+  <div class="sec-head reveal">
+    <span class="eyebrow">03 · TAKSONOMI DISTRAKSI</span>
+    <h2>Tiga cara perhatianmu terputus.</h2>
+    <p class="lead">Memegang ponsel saat mengemudi menciptakan kombinasi distraksi paling berbahaya karena melumpuhkan tiga sistem sekaligus.</p>
+  </div>
+  <div class="three">
+    <div class="card feature-card reveal">
+      <div class="fc-head">
+        <span class="num">01 / VISUAL</span>
+        <span class="fc-icon">👁️</span>
+      </div>
+      <h3>Mata</h3>
+      <p>Pandangan teralihkan dari lintasan jalan, rambu, dan lampu rem kendaraan di depan menuju layar notifikasi.</p>
+    </div>
+    <div class="card feature-card reveal">
+      <div class="fc-head">
+        <span class="num">02 / MANUAL</span>
+        <span class="fc-icon">✋</span>
+      </div>
+      <h3>Tangan</h3>
+      <p>Satu atau kedua tangan meninggalkan kemudi atau stang untuk menggenggam ponsel dan mengetik balasan.</p>
+    </div>
+    <div class="card feature-card reveal">
+      <div class="fc-head">
+        <span class="num">03 / KOGNITIF</span>
+        <span class="fc-icon">🧠</span>
+      </div>
+      <h3>Pikiran</h3>
+      <p>Memori kerja otak tersita untuk memproses informasi pesan, menyebabkan <em>inattention blindness</em> (melihat tapi tidak sadar).</p>
+    </div>
+  </div>
+  <p class="src">Klasifikasi standar keselamatan transportasi: Centers for Disease Control and Prevention (CDC).</p>
+</div></section>
+
+<!-- ===== MINI-LAB INTERAKTIF: UJI WAKTU REAKSI (DUAL-TASK) ===== -->
+<section class="c alt-bg" id="tes-refleks"><div class="wrap">
+  <div class="sec-head reveal">
+    <span class="eyebrow">04 · EKSPERIMEN KOGNITIF MINI</span>
+    <h2>Uji seberapa lambat refleksmu.</h2>
+    <p class="lead">Buktikan sendiri efek distraksi. Klik tombol <strong>REM DARURAT</strong> begitu lampu berubah merah—pertama saat fokus, lalu sambil membaca notifikasi.</p>
+  </div>
+
+  <div class="lab card reveal">
+    <div class="lab-stage" id="labStage" data-state="idle">
+      <div class="lab-mode-switch">
+        <button type="button" class="mode-tab active" data-mode="focus">Mode 1: Fokus Penuh</button>
+        <button type="button" class="mode-tab" data-mode="distracted">Mode 2: Sambil Baca Chat</button>
+      </div>
+
+      <div class="lab-signal" id="labSignal">
+        <div class="signal-light" id="sigLight"></div>
+        <div class="lab-msg" id="labMsg">Tekan tombol di bawah untuk mulai simulasi</div>
+        <div class="fake-toast" id="fakeToast" aria-hidden="true">
+          <b>💬 Grup Keluarga (12 pesan baru)</b>
+          <span id="toastQuestion">Hitung cepat: 17 + 28 = ? (Tunggu lampu merah!)</span>
+        </div>
+      </div>
+
+      <button type="button" id="labBtn" class="lab-btn">MULAI UJI REFLEKS</button>
+    </div>
+
+    <div class="lab-stats">
+      <h3>Hasil Pengukuranmu</h3>
+      <p class="lab-sub">Pada kecepatan <strong>80 km/jam</strong> (22,2 m/detik), setiap milidetik keterlambatan berarti kendaraan terus melaju maju.</p>
+
+      <div class="res-pair">
+        <div class="res-item">
+          <span>Fokus Penuh</span>
+          <b id="resFocus">— ms</b>
+          <small id="distFocus">Jarak reaksi: — m</small>
+        </div>
+        <div class="res-item warn">
+          <span>Terdistraksi</span>
+          <b id="resDist">— ms</b>
+          <small id="distDist">Jarak reaksi: — m</small>
+        </div>
+      </div>
+
+      <div class="lab-verdict" id="labVerdict">
+        Lakukan kedua mode pengujian untuk membandingkan selisih jarak pengeremanmu.
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<!-- ===== MITOS VS FAKTA (ACCORDION) ===== -->
+<section class="c"><div class="wrap">
+  <div class="sec-head reveal">
+    <span class="eyebrow">05 · PEMBIASAN KOGNITIF</span>
+    <h2>Kamu mungkin bilang…</h2>
+    <p class="lead">Ketuk setiap alasan pembenaran di bawah untuk melihat fakta ilmiah di balik kemudi.</p>
+  </div>
+  <div class="faq-list reveal">
+    <details>
+      <summary>“Cuma melirik sebentar, tidak apa-apa.”</summary>
+      <p><strong>Sebentar itu lama dalam fisika gerak.</strong> Membaca atau membalas satu pesan rata-rata memakan waktu 5 detik. Di kecepatan 60 km/jam, kendaraanmu sudah melesat 83 meter tanpa pengawasan mata.</p>
+    </details>
+    <details>
+      <summary>“Aku sudah terbiasa nyetir sambil HP-an, jadi aman.”</summary>
+      <p><strong>Terbiasa menciptakan ilusi percaya diri, bukan keamanan.</strong> Otak manusia tidak mampu melakukan dua tugas kognitif berat secara paralel; otak hanya melakukan <em>task-switching</em> cepat yang menciptakan jeda buta.</p>
+    </details>
+    <details>
+      <summary>“Pakai earphone atau telepon hands-free jauh lebih aman.”</summary>
+      <p><strong>Tangan bebas, pikiran tetap terikat.</strong> Menurut National Safety Council (NSC), percakapan telepon <em>hands-free</em> tetap menyita beban kognitif hingga pengemudi melewatkan hingga 50% informasi visual di sekitarnya.</p>
+    </details>
+    <details>
+      <summary>“Aku cuma pakai HP buat lihat peta navigasi.”</summary>
+      <p><strong>Boleh, dengan syarat ketat.</strong> Pastikan ponsel terpasang di <em>holder</em> sejajar garis pandang dan rute sudah dikunci sebelum kendaraan berjalan. Mengetik alamat saat melaju sama bahayanya dengan membalas pesan.</p>
+    </details>
+  </div>
+</div></section>
+
+<!-- ===== KASUS NYATA ===== -->
+<section class="c alt-bg"><div class="wrap">
+  <div class="sec-head reveal">
+    <span class="eyebrow">06 · REKAM JEJAK</span>
+    <h2>Kasus nyata.</h2>
+    <p class="lead">Potret insiden lalu lintas yang dipicu kelalaian penggunaan ponsel saat berkendara.</p>
+  </div>
+  <div class="news reveal" id="news"></div>
+</div></section>
+
+<!-- ===== REGULASI & CHECKLIST ===== -->
+<section class="c" id="hukum"><div class="wrap pasal">
+  <div class="law-box card reveal">
+    <span class="eyebrow">07 · REGULASI HUKUM INDONESIA</span>
+    <blockquote>“Setiap pengemudi wajib mengemudikan kendaraan dengan wajar dan penuh konsentrasi.”</blockquote>
+    <cite>
+      <strong>UU No. 22 Tahun 2009 tentang LLAJ, Pasal 106 ayat (1).</strong><br>
+      Menggunakan ponsel saat berkendara termasuk gangguan konsentrasi dan dapat dipidana kurungan paling lama <strong>3 bulan</strong> atau denda paling banyak <strong>Rp750.000</strong> (Pasal 283).
+    </cite>
+  </div>
+
+  <div class="chk card reveal">
+    <div class="chk-top">
+      <span class="eyebrow">PROTOKOL PRA-BERKENDARA</span>
+      <span class="chk-count" id="chkCount">0/5</span>
+    </div>
+    <h3>Sebelum menyalakan mesin</h3>
+    <div class="chk-items">
+      <label><input type="checkbox"><span>Rute navigasi sudah diatur &amp; terkunci</span></label>
+      <label><input type="checkbox"><span>HP terpasang di holder atau disimpan di tas</span></label>
+      <label><input type="checkbox"><span>Mode <em>Do Not Disturb</em> / berkendara aktif</span></label>
+      <label><input type="checkbox"><span>Pesan penting sudah dibalas sebelum jalan</span></label>
+      <label><input type="checkbox"><span>Komitmen tidak menyentuh layar sampai tujuan</span></label>
+    </div>
+    <div id="st" aria-live="polite">Lengkapi 5 langkah kesiapan</div>
+  </div>
+</div></section>
+
+<footer>
+  <div class="wrap footer-inner">
+    <div>
+      <strong>5 DETIK</strong> · Kampanye Edukasi Keselamatan Berkendara
+    </div>
+    <div>
+      Sumber Data: WHO · NHTSA · CDC · National Safety Council · UU No. 22/2009
+    </div>
+  </div>
+</footer>
+
+<script>
+// ===== 1. THEME TOGGLE =====
+const root = document.documentElement;
+const themeBtn = document.getElementById("themeBtn");
+const themeIcon = document.getElementById("themeIcon");
+themeBtn.addEventListener("click", () => {
+  const isLight = root.getAttribute("data-theme") === "light";
+  root.setAttribute("data-theme", isLight ? "dark" : "light");
+  themeIcon.textContent = isLight ? "☀️" : "🌙";
+});
+
+// ===== 2. BERITA (GANTI DENGAN DATA ASLI) =====
+const NEWS = [
+  {cat:"Motor",date:"isi tanggal",title:"[Judul berita utama kecelakaan akibat HP]",sum:"Ringkasan 1–2 kalimat tentang kronologi kejadian dan faktor kelalaian ponsel.",url:"#"},
+  {cat:"Mobil",date:"isi tanggal",title:"[Judul berita kecelakaan mobil]",sum:"Ringkasan singkat kejadian di jalan tol/arteri.",url:"#"},
+  {cat:"Ojol",date:"isi tanggal",title:"[Judul berita pengemudi ojol]",sum:"Ringkasan singkat insiden terkait penggunaan layar navigasi.",url:"#"},
+  {cat:"Data",date:"isi tanggal",title:"[Judul rilis data Korlantas Polri]",sum:"Ringkasan temuan angka pelanggaran penggunaan HP saat berkendara.",url:"#"}
+];
+const nw = document.getElementById("news");
+NEWS.forEach(n => {
+  const a = document.createElement("article");
+  a.className = "card";
+  a.innerHTML = '<span class="m"></span><h3></h3><p></p><a target="_blank" rel="noopener">Baca sumber lengkap →</a>';
+  a.querySelector(".m").textContent = n.cat.toUpperCase() + " · " + n.date;
+  a.querySelector("h3").textContent = n.title;
+  a.querySelector("p").textContent = n.sum;
+  a.querySelector("a").href = n.url;
+  nw.appendChild(a);
+});
+
+// ===== 3. PANGGUNG 5 DETIK (CINEMATIC SCROLLYTELLING) =====
+const $ = id => document.getElementById(id);
+const seq = $("seq"), pin = $("pin"), HZ = 34, B = 90, N = 14, P_N = 8, NS = "http://www.w3.org/2000/svg";
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+
+const dashes = [...Array(N)].map(() => {
+  const r = document.createElementNS(NS, "rect");
+  $("dash").appendChild(r);
+  return r;
+});
+
+const poles = [...Array(P_N)].map(() => {
+  const g = document.createElementNS(NS, "g");
+  const l = document.createElementNS(NS, "line");
+  const r = document.createElementNS(NS, "line");
+  g.appendChild(l); g.appendChild(r);
+  $("poles").appendChild(g);
+  return { l, r };
+});
+
+const CAPS = [
+  "Notifikasi masuk.",
+  "Kamu menunduk. Cuma sebentar.",
+  "Mobil di depan mulai mengerem.",
+  "Kamu masih mengetik balasan.",
+  "Jaraknya tinggal beberapa meter."
+];
+const REPLY_STR = "Iya Ma, ini bentar lagi samp";
+let lastCap = -2;
+
+function render() {
+  // Global reading progress bar
+  const docH = document.documentElement.scrollHeight - innerHeight;
+  if (docH > 0) $("rprog").style.width = clamp(scrollY / docH) * 100 + "%";
+
+  const r = seq.getBoundingClientRect();
+  const p = clamp(-r.top / (seq.offsetHeight - innerHeight));
+  const t = p * 5;
+
+  // Road lane dashes perspective
+  dashes.forEach((el, i) => {
+    const u = ((i / N) + p * 4.5) % 1;
+    const u2 = Math.min(1, u + 0.035);
+    const y1 = HZ + (B - HZ) * u * u;
+    const y2 = HZ + (B - HZ) * u2 * u2;
+    const w = 0.16 + (y1 - HZ) * 0.065;
+    el.setAttribute("x", 80 - w / 2);
+    el.setAttribute("y", y1);
+    el.setAttribute("width", w);
+    el.setAttribute("height", Math.max(0.01, y2 - y1));
+  });
+
+  // Side light poles for high-speed parallax
+  poles.forEach((pair, i) => {
+    const u = ((i / P_N) + p * 4.5) % 1;
+    const y = HZ + (B - HZ) * u * u;
+    const spread = 4 + (y - HZ) * 2.45;
+    const h = 1.5 + (y - HZ) * 0.48;
+    const op = clamp(u * 1.5) * 0.65;
+    pair.l.setAttribute("x1", 80 - spread); pair.l.setAttribute("y1", y);
+    pair.l.setAttribute("x2", 80 - spread); pair.l.setAttribute("y2", y - h);
+    pair.l.setAttribute("opacity", op);
+    pair.r.setAttribute("x1", 80 + spread); pair.r.setAttribute("y1", y);
+    pair.r.setAttribute("x2", 80 + spread); pair.r.setAttribute("y2", y - h);
+    pair.r.setAttribute("opacity", op);
+  });
+
+  // Target car approach
+  const dd = 0.1 + 0.86 * p * p;
+  const y = HZ + (B - HZ) * dd * dd;
+  const s = (y - HZ) / (B - HZ) * 1.18 + 0.02;
+  $("car").setAttribute("transform", `translate(80 ${y}) scale(${s})`);
+
+  // Brake lights activation at ~1.8s
+  const br = clamp((p - 0.35) / 0.06);
+  ["g1", "g2"].forEach(k => $(k).setAttribute("opacity", br));
+  ["b1", "b2", "b3"].forEach(k => $(k).setAttribute("fill", br > 0.5 ? "#ff3b30" : "#7f1d1d"));
+
+  // Smartphone slide-up & progressive typing
+  const e = clamp((p - 0.03) / 0.1);
+  $("phone").style.transform = `translate(-50%, ${(1 - e) * 110}%)`;
+  const charCount = Math.floor(clamp((p - 0.15) / 0.65) * REPLY_STR.length);
+  $("typedTxt").textContent = REPLY_STR.slice(0, charCount);
+  $("sentMsg").style.opacity = p > 0.72 ? 1 : 0;
+
+  // Vignette, glow & danger pulse
+  $("glow").style.opacity = e;
+  $("vig").style.opacity = e * (0.5 + 0.45 * p);
+  $("dpulse").style.opacity = clamp((p - 0.55) / 0.35) * 0.6;
+
+  // Camera micro-shake near impact (p > 0.78)
+  if (p > 0.78 && p < 0.94) {
+    const mag = (p - 0.78) * 28;
+    const sx = Math.sin(p * 320) * mag;
+    const sy = Math.cos(p * 270) * mag * 0.6;
+    pin.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
+  } else {
+    pin.style.transform = "none";
+  }
+
+  // Title & HUD
+  $("title").style.opacity = clamp(1 - p * 14);
+  $("hud").style.opacity = clamp(p * 14);
+  $("hudProg").style.width = (p * 100) + "%";
+  $("t").textContent = t.toFixed(1).replace(".", ",");
+  $("d").textContent = Math.round(t * 25);
+
+  // Captions
+  const ci = p < 0.02 ? -1 : Math.min(4, Math.floor(t));
+  if (ci !== lastCap) {
+    lastCap = ci;
+    const c = $("cap");
+    c.classList.remove("in");
+    void c.offsetWidth;
+    if (ci >= 0) {
+      c.textContent = CAPS[ci];
+      c.classList.add("in");
+    } else {
+      c.style.opacity = 0;
+    }
+  }
+  $("cap").style.opacity = p > 0.02 ? (p > 0.93 ? clamp(1 - (p - 0.93) / 0.04) : 1) : 0;
+
+  // Impact & End Screen
+  $("hit").style.opacity = clamp((p - 0.9) / 0.08);
+  $("end").style.opacity = clamp((p - 0.96) / 0.04);
+  $("end").style.pointerEvents = p > 0.96 ? "auto" : "none";
+}
+
+addEventListener("scroll", () => requestAnimationFrame(render), { passive: true });
+addEventListener("resize", render);
+render();
+
+// ===== 4. KALKULATOR JARAK + PRESETS =====
+const spd = $("spd");
+const presetBtns = [...document.querySelectorAll(".preset-btn")];
+
+function calc() {
+  const v = +spd.value;
+  const mps = v / 3.6;
+  const d = Math.round(mps * 5);
+  const fields = (d / 105).toFixed(1).replace(".", ",");
+  const cars = Math.round(d / 4.5);
+
+  $("spdv").textContent = v;
+  $("mps").textContent = mps.toFixed(1).replace(".", ",") + " m/detik";
+  $("dist").textContent = d;
+  $("eq").textContent = `Setara ${fields} lapangan sepak bola atau ±${cars} panjang mobil`;
+  $("bar").style.width = Math.min(100, (d / 105) * 100) + "%";
+
+  const rp = $("riskPill");
+  if (v <= 40) {
+    rp.textContent = "WASPADA";
+    rp.className = "risk-pill mod";
+  } else if (v <= 75) {
+    rp.textContent = "RISIKO TINGGI";
+    rp.className = "risk-pill high";
+  } else {
+    rp.textContent = "FATAL / KRITIS";
+    rp.className = "risk-pill crit";
+  }
+
+  presetBtns.forEach(b => b.classList.toggle("active", +b.dataset.v === v));
+}
+
+presetBtns.forEach(btn => btn.addEventListener("click", () => {
+  spd.value = btn.dataset.v;
+  calc();
+}));
+spd.addEventListener("input", calc);
+calc();
+
+// ===== 5. MINI-LAB UJI REFLEKS (DUAL-TASK) =====
+let labMode = "focus";
+let labState = "idle"; // idle | waiting | ready
+let labTimer = null;
+let startTime = 0;
+let scoreFocus = null;
+let scoreDist = null;
+
+const modeTabs = [...document.querySelectorAll(".mode-tab")];
+const labStage = $("labStage");
+const labMsg = $("labMsg");
+const labBtn = $("labBtn");
+const fakeToast = $("fakeToast");
+const toastQ = $("toastQuestion");
+
+const QUESTIONS = [
+  "Mama: Tolong belikan telur 1/2 kg & kecap manis ya!",
+  "Bos: File revisi bab 3 sudah dikirim ke email belum?",
+  "Hitung cepat: 24 + 39 = ? (Jangan klik sebelum merah!)",
+  "Kurir: Paket COD Rp145.000 atas nama kamu di depan pagar."
+];
+
+modeTabs.forEach(tab => tab.addEventListener("click", () => {
+  clearTimeout(labTimer);
+  labMode = tab.dataset.mode;
+  labState = "idle";
+  labStage.dataset.state = "idle";
+  modeTabs.forEach(t => t.classList.toggle("active", t === tab));
+  fakeToast.classList.remove("show");
+  labMsg.textContent = labMode === "focus"
+    ? "Fokus pada lingkaran. Klik REM DARURAT secepat mungkin saat menyala merah."
+    : "Baca notifikasi yang muncul, lalu klik REM DARURAT saat lampu menyala merah.";
+  labBtn.textContent = "MULAI UJI REFLEKS";
+}));
+
+labBtn.addEventListener("click", () => {
+  if (labState === "idle") {
+    labState = "waiting";
+    labStage.dataset.state = "waiting";
+    labMsg.textContent = "Tunggu lampu berubah MERAH…";
+    labBtn.textContent = "SIAPKAN JARI DI SINI…";
+
+    if (labMode === "distracted") {
+      toastQ.textContent = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
+      fakeToast.classList.add("show");
+    } else {
+      fakeToast.classList.remove("show");
+    }
+
+    const delay = 1600 + Math.random() * 2400;
+    labTimer = setTimeout(() => {
+      labState = "ready";
+      labStage.dataset.state = "ready";
+      startTime = performance.now();
+      labMsg.textContent = "BAHAYA! INJAK REM SEKARANG!";
+      labBtn.textContent = "🛑 REM DARURAT!";
+    }, delay);
+
+  } else if (labState === "waiting") {
+    clearTimeout(labTimer);
+    labState = "idle";
+    labStage.dataset.state = "idle";
+    fakeToast.classList.remove("show");
+    labMsg.textContent = "Terlalu cepat! Tunggu sampai lampu menyala merah.";
+    labBtn.textContent = "COBA LAGI";
+
+  } else if (labState === "ready") {
+    const rt = Math.round(performance.now() - startTime);
+    const dist80 = ((80 / 3.6) * (rt / 1000)).toFixed(1).replace(".", ",");
+    labState = "idle";
+    labStage.dataset.state = "idle";
+    fakeToast.classList.remove("show");
+
+    labMsg.textContent = `Waktu reaksimu: ${rt} ms (melaju ${dist80} m pada 80 km/jam)`;
+    labBtn.textContent = "ULANGI PENGUJIAN";
+
+    if (labMode === "focus") {
+      scoreFocus = rt;
+      $("resFocus").textContent = `${rt} ms`;
+      $("distFocus").textContent = `Jarak reaksi: ${dist80} m`;
+    } else {
+      scoreDist = rt;
+      $("resDist").textContent = `${rt} ms`;
+      $("distDist").textContent = `Jarak reaksi: ${dist80} m`;
+    }
+
+    if (scoreFocus !== null && scoreDist !== null) {
+      const diff = scoreDist - scoreFocus;
+      const extraM = ((80 / 3.6) * (Math.abs(diff) / 1000)).toFixed(1).replace(".", ",");
+      $("labVerdict").innerHTML = diff > 0
+        ? `Distraksi memperlambat refleksmu sebesar <strong>+${diff} ms</strong>. Mobilmu melaju <strong>+${extraM} meter lebih jauh</strong> sebelum kaki menyentuh pedal rem!`
+        : `Kamu sangat waspada! Namun di jalan nyata, distraksi visual tetap menghilangkan pandanganmu dari jalan.`;
+    }
+  }
+});
+
+// ===== 6. CHECKLIST KESELAMATAN =====
+const cb = [...document.querySelectorAll(".chk input")];
+cb.forEach(c => c.addEventListener("change", () => {
+  const n = cb.filter(x => x.checked).length;
+  const st = $("st");
+  $("chkCount").textContent = `${n}/5`;
+  st.textContent = n === 5 ? "✓ Semua protokol terpenuhi. Siap jalan." : `${n} dari 5 langkah kesiapan`;
+  st.className = n === 5 ? "ok" : "";
+}));
+
+// ===== 7. COUNT-UP & SCROLL REVEAL =====
+const reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  io.unobserve(e.target);
+  const el = e.target, to = +el.dataset.to, suf = el.dataset.suf || "", f = n => n.toLocaleString("id-ID") + suf;
+  if (reduce) { el.textContent = f(to); return; }
+  const t0 = performance.now();
+  (function k(t) {
+    const q = Math.min(1, (t - t0) / 1200);
+    el.textContent = f(Math.round(to * (1 - Math.pow(1 - q, 3))));
+    if (q < 1) requestAnimationFrame(k);
+  })(t0);
+}), { threshold: 0.45 });
+document.querySelectorAll("[data-to]").forEach(el => io.observe(el));
+
+const revIo = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) {
+    e.target.classList.add("in");
+    revIo.unobserve(e.target);
+  }
+}), { threshold: 0.12 });
+document.querySelectorAll(".reveal").forEach(el => revIo.observe(el));
+</script>
+</body>
+</html>
