@@ -1,17 +1,182 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drive Safe</title>
-<style>
-  html, body { margin: 0; height: 100%; background: #0e1424; }
-  body { display: flex; align-items: center; justify-content: center; }
-  canvas { width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; touch-action: none; user-select: none; cursor: pointer; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DriveSafe — Simulasi Etika Berkendara</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-<canvas id="game"></canvas>
-<script src="game.js"></script>
+
+  <header id="top-bar">
+    <div class="brand">DRIVE<b>SAFE</b></div>
+    <div class="bar-controls">
+      <button class="bar-btn" id="btn-open-edu" type="button">Panduan</button>
+      <button class="bar-btn" id="btn-pause" type="button">Jeda (P)</button>
+      <button class="bar-btn" id="btn-restart" type="button">Mulai Ulang</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <canvas id="game"></canvas>
+  </main>
+
+  <div id="countdown-screen">
+    <div class="cd-digit" id="cd-num">3</div>
+    <p>Tahan <b>W</b> untuk melaju. Tahan <b>SPASI</b> hanya kalau jalan benar-benar aman.</p>
+  </div>
+
+  <!-- ===== Layar edukasi (logika di edu.js, gaya di style.css) ===== -->
+  <section id="edu-overlay" role="dialog" aria-modal="true" aria-labelledby="edu-title">
+    <div class="sheet">
+      <div class="sheet-inner">
+
+        <p class="kicker">DriveSafe · Panduan singkat</p>
+        <h1 id="edu-title">Bisa balas pesan sambil menyetir?</h1>
+        <p class="lede">
+          Di simulasi ini, pesan kerja terus masuk dan harus dibalas dengan kombo panah,
+          sementara mobil tetap melaju. Sebelum main, coba dua percobaan kecil di bawah
+          supaya kamu tahu apa yang sebenarnya diukur game ini.
+        </p>
+
+        <nav class="steps" aria-label="Langkah panduan">
+          <button type="button" data-go="1" class="active">1. Jarak buta<small>Berapa meter yang terlewat</small></button>
+          <button type="button" data-go="2">2. Dua tugas<small>Jaga lajur sambil mengetik</small></button>
+          <button type="button" data-go="3">3. Cara main<small>Aturan dan kontrol</small></button>
+        </nav>
+
+        <!-- LANGKAH 1 -->
+        <div class="step active" data-step="1">
+          <h2>Berapa jauh mobil melaju saat kamu menunduk?</h2>
+          <p>
+            Jaraknya sederhana: kecepatan × waktu. Badan keselamatan lalu lintas di AS (NHTSA)
+            sering memakai angka sekitar 5 detik sebagai rata-rata waktu mata lepas dari jalan
+            untuk membaca atau membalas satu pesan. WHO juga menyebut pengemudi yang memakai
+            ponsel sekitar empat kali lebih mungkin mengalami tabrakan.
+          </p>
+
+          <div class="seg" id="speed-seg">
+            <span>Kecepatan:</span>
+            <button type="button" class="btn sm" data-kmh="40">40 km/jam</button>
+            <button type="button" class="btn sm on" data-kmh="60">60 km/jam</button>
+            <button type="button" class="btn sm" data-kmh="80">80 km/jam</button>
+          </div>
+
+          <table class="ref-table">
+            <tr><th>Mata lepas dari jalan</th><th>Jarak tanpa pengawasan</th></tr>
+            <tr><td>3 detik (melirik notifikasi)</td><td class="num" id="ref-3"></td></tr>
+            <tr><td>5 detik (membaca chat)</td><td class="num" id="ref-5"></td></tr>
+            <tr><td>7 detik (membalas)</td><td class="num" id="ref-7"></td></tr>
+          </table>
+
+          <div class="callout">
+            <b>Coba sendiri.</b> Ada mobil mogok di depan. Saat tidak menahan tombol, kamu
+            melihat posisinya. Tahan tombol (atau SPASI) untuk "menatap HP", dan posisinya
+            jadi tidak terlihat. Lepas sebelum menabraknya.
+          </div>
+
+          <div class="track" id="blind-track">
+            <div class="track-fill" id="blind-fill"></div>
+            <div class="obstacle" id="blind-obstacle">!</div>
+          </div>
+          <div class="track-scale"><span>0 m (posisimu)</span><span>120 m</span></div>
+          <p class="readout" id="blind-readout">Belum mulai.</p>
+          <p class="verdict" id="blind-verdict"></p>
+          <button type="button" class="btn hold" id="blind-hold">Tahan: lihat HP (SPASI)</button>
+        </div>
+
+        <!-- LANGKAH 2 -->
+        <div class="step" data-step="2">
+          <h2>Dua tugas sekaligus</h2>
+          <p>
+            Mengetik kombo membutuhkan mata dan tangan. Di game, saat HP terbuka mobil
+            pelan-pelan melenceng dan kemudi jadi lebih lambat merespons. Ini versi kecilnya:
+            jaga titik tetap di dalam lajur dengan <kbd data-k="KeyA">A</kbd> /
+            <kbd data-k="KeyD">D</kbd>, sambil menyelesaikan kombo. Untuk mengetik kombo,
+            tahan <kbd data-k="Space">SPASI</kbd> lalu tekan panah.
+          </p>
+
+          <div class="lane" id="lane">
+            <div class="lane-bg"></div>
+            <div class="lane-zone"></div>
+            <div class="lane-dot" id="lane-dot"></div>
+          </div>
+          <div class="tiles" id="lane-tiles" aria-live="polite"></div>
+          <p class="status" id="lane-status">Tekan "Mulai" untuk menjalankan 20 detik.</p>
+
+          <div class="lane-controls">
+            <button type="button" class="btn sm" id="lane-left">◀ Kiri</button>
+            <button type="button" class="btn sm" id="lane-right">Kanan ▶</button>
+            <button type="button" class="btn sm hold" id="lane-phone">Tahan: buka HP</button>
+            <div class="pad" id="lane-pad">
+              <button type="button" class="btn sm" data-d="L">←</button>
+              <button type="button" class="btn sm" data-d="D">↓</button>
+              <button type="button" class="btn sm" data-d="U">↑</button>
+              <button type="button" class="btn sm" data-d="R">→</button>
+            </div>
+            <span class="timer" id="lane-timer">20,0</span>
+          </div>
+
+          <button type="button" class="btn" id="lane-start">Mulai 20 detik</button>
+          <p class="verdict" id="lane-result"></p>
+        </div>
+
+        <!-- LANGKAH 3 -->
+        <div class="step" data-step="3">
+          <h2>Cara main dan apa yang diukur</h2>
+          <p>
+            Tempuh 2,5 km dalam 130 detik tanpa menabrak. Pesan kerja akan masuk; selesaikan
+            sebelum waktunya habis supaya skor kinerja tidak turun. Kamu akan segera sadar
+            bahwa dua tujuan itu saling bertabrakan.
+          </p>
+
+          <table class="rules">
+            <tr><td><kbd data-k="KeyW">W</kbd> / <kbd data-k="KeyS">S</kbd></td><td>Gas dan rem.</td></tr>
+            <tr><td><kbd data-k="KeyA">A</kbd> / <kbd data-k="KeyD">D</kbd></td><td>Setir kiri dan kanan. Pindah lajur untuk menghindar.</td></tr>
+            <tr><td>Tahan <kbd data-k="Space">SPASI</kbd></td><td>Buka HP. Jalan jadi buram, setir melenceng dan lambat merespons. Tombol panah dipakai untuk kombo, bukan menyetir.</td></tr>
+            <tr><td><kbd data-k="KeyP">P</kbd></td><td>Jeda.</td></tr>
+          </table>
+
+          <table class="rules">
+            <tr><td>Pesan selesai</td><td>Kinerja +8.</td></tr>
+            <tr><td>Pesan terlewat</td><td>Kinerja −25. Kinerja 0% berarti kalah.</td></tr>
+            <tr><td>Tabrakan</td><td>Langsung selesai. Satu kali sudah cukup.</td></tr>
+            <tr><td>Keluar jalur</td><td>Kecepatan maksimum turun tajam.</td></tr>
+          </table>
+
+          <div class="callout">
+            Perhatikan angka <b>"Berkendara tanpa melihat jalan"</b> di layar akhir. Itu ukuran
+            sebenarnya: bukan berapa pesan yang kamu balas, tapi berapa meter yang kamu lewati
+            tanpa melihat.
+          </div>
+
+          <p><b>Di dunia nyata:</b></p>
+          <ul>
+            <li>Aktifkan mode "Jangan Ganggu" atau mode berkendara sebelum jalan.</li>
+            <li>Simpan HP di tempat yang tidak terjangkau, atau minta penumpang yang membalas.</li>
+            <li>Kalau pesan benar-benar mendesak, menepi dan berhenti dulu di tempat yang aman.</li>
+            <li>Pesan kerja hampir selalu bisa menunggu beberapa menit. Kecelakaan tidak bisa diulang.</li>
+          </ul>
+          <p class="note">
+            Di Indonesia, UU No. 22 Tahun 2009 (Pasal 106 ayat 1 dan Pasal 283) mewajibkan
+            pengemudi berkonsentrasi penuh dan mengatur sanksi bagi yang melakukan kegiatan
+            lain saat mengemudi. Cek ketentuan terbaru untuk detailnya.
+          </p>
+        </div>
+
+        <div class="sheet-foot">
+          <div class="nav-btns">
+            <button type="button" class="btn" id="btn-prev">← Sebelumnya</button>
+            <button type="button" class="btn" id="btn-next">Lanjut →</button>
+          </div>
+          <button type="button" class="btn primary" id="start-sim-btn">Mulai simulasi</button>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <script src="game.js"></script>
+  <script src="edu.js"></script>
 </body>
 </html>
